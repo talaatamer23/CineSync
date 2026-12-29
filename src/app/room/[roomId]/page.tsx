@@ -6,6 +6,7 @@ import { RoomSidebar } from "@/components/RoomSidebar";
 import { RoomTopBar } from "@/components/RoomTopBar";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { EmbedRoomClock } from "@/components/EmbedRoomClock";
+import { getCineSrcEmbedUrl } from "@/lib/cinesrc-player";
 import { getFeaturedSource } from "@/lib/featured-sources";
 import { isRoomReset } from "@/lib/playback-diagnostics";
 import {
@@ -104,7 +105,8 @@ function RoomPageContent() {
       lastRoomVideoRef.current = state.video.url;
       setHostSocketId(state.hostSocketId);
       setHostOnlyControls(state.hostOnlyControls);
-      setVideo(state.video);
+      setVideo({ ...state.video, updatedAt: Date.now() });
+      setSyncReference(null);
       setRemoteSyncNonce((n) => n + 1);
       setViewers(state.viewers);
       setMessages(state.messages);
@@ -140,19 +142,28 @@ function RoomPageContent() {
 
     socket.on("video:state", (nextVideo) => {
       lastRoomVideoRef.current = nextVideo.url;
+      setSyncReference(null);
       setVideo({
         ...nextVideo,
         url: nextVideo.url,
         isPlaying: nextVideo.isPlaying,
         currentTime: nextVideo.currentTime,
         playbackRate: nextVideo.playbackRate || 1,
-        updatedAt: nextVideo.updatedAt,
+        updatedAt: Date.now(),
       });
       setRemoteSyncNonce((n) => n + 1);
     });
 
     socket.on("sync:reference", (refState) => {
-      setSyncReference(refState);
+      const received = { ...refState, updatedAt: Date.now() };
+      setSyncReference(received);
+      setVideo((previous) => previous.url ? {
+        ...previous,
+        currentTime: received.currentTime,
+        isPlaying: received.isPlaying,
+        playbackRate: received.playbackRate,
+        updatedAt: received.updatedAt,
+      } : previous);
     });
 
     socket.on("chat:message", (msg) => {
@@ -413,7 +424,8 @@ function RoomPageContent() {
               onUseEmbeddedPlayer={handleUseEmbeddedPlayer}
             />
           </div>
-          {video.url.startsWith(EMBED_URL_PREFIX) && (
+          {video.url.startsWith(EMBED_URL_PREFIX) &&
+            !getCineSrcEmbedUrl(video.url.slice(EMBED_URL_PREFIX.length)) && (
             <EmbedRoomClock video={video} canControl={canControl}
               onPlay={handlePlay} onPause={handlePause} onSeek={handleSeek} />
           )}

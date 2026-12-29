@@ -278,5 +278,7 @@ io.on("connection", (socket) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`[socket] Watch Party server listening on http://localhost:${PORT}`);
+  const address = httpServer.address();
+  const listeningPort = address && typeof address !== "string" ? address.port : PORT;
+  console.log(`[socket] Watch Party server listening on http://localhost:${listeningPort}`);
 });

@@ -16,8 +16,11 @@ import {
   VolumeX,
 } from "lucide-react";
 import { detectVideoSourceType, EMBED_URL_PREFIX } from "@/lib/room-utils";
+import { getPlaybackTarget } from "@/lib/playback-clock";
 import type { SyncReference, VideoState } from "@/types/watch-party";
 import { HlsMedia } from "@/components/HlsMedia";
+import { CineSrcPlayer } from "@/components/CineSrcPlayer";
+import { getCineSrcEmbedUrl } from "@/lib/cinesrc-player";
 
 const ReactPlayer = dynamic(() => import("react-player"), {
   ssr: false,
@@ -127,16 +130,14 @@ export function VideoPlayer({
     }, ms);
   }, []);
 
-  // Apply ONLY remote video:state / room:state updates (never local seek/play)
-  useEffect(() => {
+  const applyReference = useCallback((reference: SyncReference, tolerance: number) => {
     const el = playerRef.current;
-    const latest = videoStateRef.current;
-    if (!el || !latest.url || hasInvalidUrl || isWebpageUrl || isEmbedMode) return;
-    if (remoteSyncNonce === 0) return;
-
-    armRemoteUpdate(600);
-
-    const targetRate = latest.playbackRate || 1;
+    if (!el) return;
+    const targetRate = reference.playbackRate || 1;
+    const targetTime = getPlaybackTarget(reference);
+    const drift = Math.abs((el.currentTime || 0) - targetTime);
+    if (drift > tolerance || Math.abs((el.playbackRate || 1) - targetRate) > 0.05 ||
+      el.paused === reference.isPlaying) armRemoteUpdate(600);
     if (Math.abs((el.playbackRate || 1) - targetRate) > 0.05) {
       try {
         el.playbackRate = targetRate;
@@ -145,30 +146,36 @@ export function VideoPlayer({
       }
     }
 
-    const drift = Math.abs((el.currentTime || 0) - latest.currentTime);
-    if (drift > 1.5 && Number.isFinite(latest.currentTime)) {
+    if (drift > tolerance && Number.isFinite(targetTime)) {
       try {
-        el.currentTime = latest.currentTime;
+        el.currentTime = targetTime;
       } catch {
         // Ignore seek errors before metadata loads
       }
     }
 
-    if (latest.isPlaying) {
+    if (reference.isPlaying && el.paused) {
       const playResult = el.play?.();
       if (playResult && typeof playResult.catch === "function") {
         playResult
-          .then(() => setAutoplayBlocked(false))
+          .then(() => { setAutoplayBlocked(false); armRemoteUpdate(300); })
           .catch(() => setAutoplayBlocked(true));
       }
-    } else if (!el.paused) {
+    } else if (!reference.isPlaying && !el.paused) {
       try {
         el.pause?.();
       } catch {
         // Ignore
       }
     }
-  }, [remoteSyncNonce, hasInvalidUrl, isWebpageUrl, isEmbedMode, armRemoteUpdate]);
+  }, [armRemoteUpdate]);
+
+  // Apply remote room events after the player has mounted.
+  useEffect(() => {
+    const latest = videoStateRef.current;
+    if (!remoteSyncNonce || !latest.url || hasInvalidUrl || isWebpageUrl || isEmbedMode) return;
+    applyReference(latest, 1.5);
+  }, [remoteSyncNonce, hasInvalidUrl, isWebpageUrl, isEmbedMode, applyReference]);
 
   // Host-anchored drift correction for non-hosts (> 2s drift)
   useEffect(() => {
@@ -182,34 +189,9 @@ export function VideoPlayer({
     ) {
       return;
     }
-    const el = playerRef.current;
-    if (!el) return;
-
     // Avoid interrupting manual scrubbing
     if (Date.now() - lastManualSeekRef.current < 2000) return;
-
-    const localTime = el.currentTime || 0;
-    const drift = Math.abs(localTime - syncReference.currentTime);
-    const rateMismatch =
-      Math.abs((el.playbackRate || 1) - syncReference.playbackRate) > 0.05;
-
-    if (drift > 2 || rateMismatch) {
-      armRemoteUpdate(600);
-      if (rateMismatch) {
-        try {
-          el.playbackRate = syncReference.playbackRate;
-        } catch {
-          // Ignore
-        }
-      }
-      if (drift > 2 && Number.isFinite(syncReference.currentTime)) {
-        try {
-          el.currentTime = syncReference.currentTime;
-        } catch {
-          // Ignore
-        }
-      }
-    }
+    applyReference(syncReference, 2);
   }, [
     syncReference,
     isHost,
@@ -217,7 +199,7 @@ export function VideoPlayer({
     hasInvalidUrl,
     isWebpageUrl,
     isEmbedMode,
-    armRemoteUpdate,
+    applyReference,
   ]);
 
   // Host periodic sync heartbeat (every 4 seconds)
@@ -248,26 +230,8 @@ export function VideoPlayer({
   }, []);
 
   const handleReady = () => {
-    const el = playerRef.current;
     const latest = videoStateRef.current;
-    if (!el) return;
-    if (latest.currentTime > 1.5 && Number.isFinite(latest.currentTime)) {
-      armRemoteUpdate(600);
-      try {
-        el.currentTime = latest.currentTime;
-      } catch {
-        // Ignore if not yet seekable
-      }
-    }
-    if (latest.isPlaying) {
-      armRemoteUpdate(600);
-      const playResult = el.play?.();
-      if (playResult && typeof playResult.catch === "function") {
-        playResult
-          .then(() => setAutoplayBlocked(false))
-          .catch(() => setAutoplayBlocked(true));
-      }
-    }
+    applyReference(latest, 1.5);
   };
 
   const handlePlay = () => {
@@ -389,6 +353,13 @@ export function VideoPlayer({
 
   if (isEmbedMode && !hasInvalidUrl) {
     const iframeSrc = video.url.slice(EMBED_URL_PREFIX.length);
+    const cineSrc = getCineSrcEmbedUrl(iframeSrc);
+    if (cineSrc) {
+      return <CineSrcPlayer key={cineSrc} src={cineSrc} video={video}
+        remoteSyncNonce={remoteSyncNonce} syncReference={syncReference}
+        isHost={isHost} canControl={canControl} onPlay={onPlay} onPause={onPause}
+        onSeek={onSeek} onRateChange={onRateChange} onHeartbeat={onHeartbeat} />;
+    }
     return (
       <div
         ref={containerRef}
@@ -461,6 +432,7 @@ export function VideoPlayer({
           width="100%"
           height="100%"
           onReady={handleReady}
+          onLoadedMetadata={handleReady}
           onPlay={handlePlay}
           onPause={handlePause}
           onSeeked={handleSeeked}

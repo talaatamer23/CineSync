@@ -1,3 +1,5 @@
+import type { SyncReference } from "../types/watch-party";
+
 /** Format a room timestamp for manual alignment with an embedded player. */
 export function formatPlaybackTime(seconds: number): string {
   const whole = Math.floor(Number.isFinite(seconds) ? Math.max(0, seconds) : 0);
@@ -16,4 +18,9 @@ export function parsePlaybackTime(input: string): number | null {
   if (parts.length > 1 && parts.slice(1).some((part) => part >= 60)) return null;
   const seconds = parts.reduce((total, part) => total * 60 + part, 0);
   return Number.isSafeInteger(seconds) ? seconds : null;
+}
+/** Project a locally received room reference to the current playback time. */
+export function getPlaybackTarget(reference: SyncReference, now = Date.now()): number {
+  const elapsed = reference.isPlaying ? Math.max(0, now - reference.updatedAt) / 1000 : 0;
+  return Math.max(0, reference.currentTime + elapsed * (reference.playbackRate || 1));
 }

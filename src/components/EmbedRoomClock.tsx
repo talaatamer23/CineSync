@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatPlaybackTime, parsePlaybackTime } from "@/lib/playback-clock";
+import { getPlaybackTarget } from "@/lib/playback-clock";
 import type { VideoState } from "@/types/watch-party";
 
 interface EmbedRoomClockProps {
@@ -21,14 +22,13 @@ export function EmbedRoomClock({ video, canControl, onPlay, onPause, onSeek }: E
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const time = video.currentTime + (video.isPlaying
-    ? Math.max(0, now - video.updatedAt) / 1000 * video.playbackRate : 0);
+  const time = getPlaybackTarget(video, now);
 
   return (
     <section aria-label="Manual room clock" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-white/15 bg-zinc-900 p-3 text-sm text-zinc-200">
       <div className="mr-auto">
         <div className="font-semibold">Room clock <span className="font-mono">{formatPlaybackTime(time)}</span></div>
-        <p className="text-xs text-zinc-400">Match this time in the embedded player manually.</p>
+        <p className="text-xs text-zinc-400">Each viewer must match this time and play or pause inside the embedded player.</p>
       </div>
       {canControl && (
         <>

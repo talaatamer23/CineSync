@@ -34,6 +34,7 @@ const ReactPlayer = dynamic(() => import("react-player"), {
 interface VideoPlayerProps {
   video: VideoState;
   remoteSyncNonce: number;
+  requestedSyncNonce: number;
   syncReference: SyncReference | null;
   fallbackEmbedUrl?: string | null;
   isHost: boolean;
@@ -78,6 +79,7 @@ function isValidHttpUrl(url: string): boolean {
 export function VideoPlayer({
   video,
   remoteSyncNonce,
+  requestedSyncNonce,
   syncReference,
   fallbackEmbedUrl,
   isHost,
@@ -176,6 +178,13 @@ export function VideoPlayer({
     if (!remoteSyncNonce || !latest.url || hasInvalidUrl || isWebpageUrl || isEmbedMode) return;
     applyReference(latest, 1.5);
   }, [remoteSyncNonce, hasInvalidUrl, isWebpageUrl, isEmbedMode, applyReference]);
+
+  // An explicit request should correct even a small offset and bypass scrub cooldown.
+  useEffect(() => {
+    const latest = videoStateRef.current;
+    if (!requestedSyncNonce || !latest.url || hasInvalidUrl || isWebpageUrl || isEmbedMode) return;
+    applyReference(latest, 0);
+  }, [requestedSyncNonce, hasInvalidUrl, isWebpageUrl, isEmbedMode, applyReference]);
 
   // Host-anchored drift correction for non-hosts (> 2s drift)
   useEffect(() => {
@@ -356,7 +365,7 @@ export function VideoPlayer({
     const cineSrc = getCineSrcEmbedUrl(iframeSrc);
     if (cineSrc) {
       return <CineSrcPlayer key={cineSrc} src={cineSrc} video={video}
-        remoteSyncNonce={remoteSyncNonce} syncReference={syncReference}
+        remoteSyncNonce={remoteSyncNonce} requestedSyncNonce={requestedSyncNonce} syncReference={syncReference}
         isHost={isHost} canControl={canControl} onPlay={onPlay} onPause={onPause}
         onSeek={onSeek} onRateChange={onRateChange} onHeartbeat={onHeartbeat} />;
     }

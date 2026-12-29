@@ -71,6 +71,7 @@ function RoomPageContent() {
   const [hostOnlyControls, setHostOnlyControls] = useState<boolean>(true);
   const [video, setVideo] = useState<VideoState>(INITIAL_VIDEO);
   const [remoteSyncNonce, setRemoteSyncNonce] = useState(0);
+  const [requestedSyncNonce, setRequestedSyncNonce] = useState(0);
   const [fallbackEmbedUrl, setFallbackEmbedUrl] = useState<string | null>(null);
   const [isLoadingVideo, setIsLoadingVideo] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -152,6 +153,14 @@ function RoomPageContent() {
         updatedAt: Date.now(),
       });
       setRemoteSyncNonce((n) => n + 1);
+    });
+
+    socket.on("sync:response", (state) => {
+      const received = { ...state, updatedAt: Date.now() };
+      lastRoomVideoRef.current = received.url;
+      setVideo(received);
+      setSyncReference(received);
+      setRequestedSyncNonce((n) => n + 1);
     });
 
     socket.on("sync:reference", (refState) => {
@@ -410,6 +419,7 @@ function RoomPageContent() {
             <VideoPlayer
               video={video}
               remoteSyncNonce={remoteSyncNonce}
+              requestedSyncNonce={requestedSyncNonce}
               syncReference={syncReference}
               fallbackEmbedUrl={fallbackEmbedUrl}
               isHost={isHost}

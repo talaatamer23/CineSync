@@ -11,6 +11,7 @@ interface CineSrcPlayerProps {
   src: string;
   video: VideoState;
   remoteSyncNonce: number;
+  requestedSyncNonce: number;
   syncReference: SyncReference | null;
   isHost: boolean;
   canControl: boolean;
@@ -74,6 +75,18 @@ export function CineSrcPlayer(props: CineSrcPlayerProps) {
       iframeRef.current?.contentWindow?.postMessage(command, CINESRC_ORIGIN);
     }
   }, [ready, remoteSyncNonce, syncReference, isHost]);
+
+  useEffect(() => {
+    const reference = latest.current.syncReference;
+    if (!ready || !props.requestedSyncNonce || isHost || !reference) return;
+    ignoreEventsUntil.current = Date.now() + 1200;
+    iframeRef.current?.contentWindow?.postMessage({
+      type: "cinesrc:command", command: "seek", args: [getPlaybackTarget(reference)],
+    }, CINESRC_ORIGIN);
+    iframeRef.current?.contentWindow?.postMessage({
+      type: "cinesrc:command", command: reference.isPlaying ? "play" : "pause", args: [],
+    }, CINESRC_ORIGIN);
+  }, [ready, props.requestedSyncNonce, isHost]);
 
   useEffect(() => {
     if (!ready || !isHost) return;

@@ -248,7 +248,7 @@ io.on("connection", (socket) => {
     if (!room) return;
 
     const effective = store.getEffectiveVideoState(room);
-    socket.emit("video:state", effective);
+    socket.emit("sync:response", effective);
   });
 
   socket.on("chat:send", ({ roomId, text }) => {

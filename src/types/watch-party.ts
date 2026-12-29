@@ -52,6 +52,7 @@ export interface ServerToClientEvents {
   "room:kicked": (payload: { reason?: string }) => void;
   "video:state": (video: VideoState & { actorName?: string }) => void;
   "sync:reference": (reference: SyncReference) => void;
+  "sync:response": (video: VideoState) => void;
   "chat:message": (message: ChatMessage) => void;
 }
 

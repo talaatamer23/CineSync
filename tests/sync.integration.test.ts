@@ -64,6 +64,12 @@ test("room playback commands and heartbeats reach another client", async () => {
     const result = await paused;
     assert.equal(result.isPlaying, false);
     assert.equal(result.currentTime, 18);
+    const requested = nextEvent<{ isPlaying: boolean; currentTime: number; url: string }>(guest, "sync:response");
+    guest.emit("sync:request", { roomId: "sync-test" });
+    const synchronized = await requested;
+    assert.equal(synchronized.url, "https://example.com/test.mp4");
+    assert.equal(synchronized.isPlaying, false);
+    assert.equal(synchronized.currentTime, 18);
   } finally {
     host?.disconnect();
     guest?.disconnect();

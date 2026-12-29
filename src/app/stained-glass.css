@@ -1,0 +1,123 @@
+/* Jewel-toned glass, dark lead seams and warm brass trim. */
+:root {
+  --glass-ink: #101728;
+  --glass-panel: #172b40;
+  --glass-gold: #e5bd79;
+  --glass-line: #85683e;
+}
+
+.stained-home,
+.stained-room {
+  background-color: #101827;
+  background-image:
+    radial-gradient(ellipse at 12% 5%, #164c5866, transparent 42%),
+    radial-gradient(ellipse at 92% 20%, #60314d66, transparent 38%),
+    radial-gradient(ellipse at 50% 100%, #263f6d88, transparent 60%),
+    repeating-linear-gradient(135deg, transparent 0 76px, #080e1c55 77px 79px, transparent 80px 156px),
+    repeating-linear-gradient(45deg, transparent 0 76px, #080e1c55 77px 79px, transparent 80px 156px);
+}
+
+.stained-home h1,
+.stained-topbar a[href="/"] span {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--glass-gold);
+  text-shadow: 0 2px 2px #080e1c, 0 0 24px #d49c4966;
+  letter-spacing: .015em;
+  -webkit-text-stroke: 0;
+}
+
+.glass-window {
+  height: clamp(145px, 29vw, 215px);
+  overflow: hidden;
+  border: 3px solid var(--glass-line);
+  border-radius: 18px;
+  background: var(--glass-ink);
+  box-shadow: 0 0 0 2px #101728, 0 0 0 4px #76582f, 0 12px 36px #080d19a0, 0 0 30px #2b879333;
+}
+
+.glass-window svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stained-card,
+.stained-topbar,
+.stained-sidebar {
+  background: linear-gradient(145deg, #20384d, #17263b 55%, #20263b);
+  border-color: var(--glass-line);
+}
+
+.stained-card {
+  border: 2px solid var(--glass-line);
+  box-shadow: inset 0 0 0 2px #101728, 0 0 0 1px #101728, 0 12px 30px #080d1980;
+}
+
+.stained-topbar {
+  border-bottom: 2px solid var(--glass-line);
+  box-shadow: 0 4px 18px #080d1966;
+}
+
+.stained-sidebar {
+  border-color: var(--glass-line);
+}
+
+.stained-room main {
+  background: transparent;
+}
+
+.stained-home button,
+.stained-room button,
+.stained-room select {
+  border-radius: 10px;
+}
+
+.stained-home button[class*="from-rose"],
+.stained-room button[class*="bg-rose-600"] {
+  background: linear-gradient(135deg, #176b73, #245887 55%, #563d77);
+  color: #fff5dc;
+  border: 1px solid #bd975e;
+  box-shadow: inset 0 1px 0 #a8ded955, 0 3px 0 #101728;
+}
+
+.stained-home input,
+.stained-room input:not([type="range"]),
+.stained-room select {
+  background-color: #101d30;
+  border-color: #8b744e;
+}
+
+.stained-home button:focus-visible,
+.stained-room button:focus-visible,
+.stained-home input:focus-visible,
+.stained-room input:focus-visible,
+.stained-room select:focus-visible {
+  outline: 2px solid var(--glass-gold);
+  outline-offset: 3px;
+}
+
+.stained-home [class*="text-rose-"],
+.stained-room .stained-topbar [class*="text-rose-"],
+.stained-room .stained-sidebar [class*="text-rose-"] {
+  color: #e5bd79;
+}
+
+.stained-room .stained-topbar > div > div > a > div {
+  background: linear-gradient(135deg, #1b868a, #354d85 55%, #98445c);
+  border: 1px solid var(--glass-line);
+}
+
+.glass-brand-icon {
+  background: linear-gradient(135deg, #1b868a, #354d85 55%, #98445c);
+  border: 1px solid var(--glass-line);
+}
+
+.stained-player-empty {
+  border: 2px solid var(--glass-line);
+  background-color: #142238;
+  background-image:
+    radial-gradient(ellipse at center, #24445b88, transparent 55%),
+    repeating-linear-gradient(45deg, transparent 0 58px, #a2834c18 59px 61px, transparent 62px 120px),
+    repeating-linear-gradient(135deg, transparent 0 58px, #a2834c18 59px 61px, transparent 62px 120px);
+  box-shadow: inset 0 0 0 3px #101728, 0 0 24px #0a122480;
+}

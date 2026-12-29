@@ -200,7 +200,7 @@ function HomePageContent() {
             <Play className="h-5 w-5 shrink-0 text-amber-300" />
             <div>
               <h2 className="font-semibold text-white">Featured source · ShuttleTV</h2>
-              <p className="text-sm text-zinc-300">{featured.description} Embedded playback uses the manual room clock.</p>
+                <p className="text-sm text-zinc-300">{featured.description} CineSrc supports room synchronization when the player is ready.</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
